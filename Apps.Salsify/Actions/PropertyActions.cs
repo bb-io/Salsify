@@ -57,7 +57,7 @@ public class PropertyActions(InvocationContext invocationContext, IFileManagemen
     [Action("Get property", Description = "Get details for a specific property")]
     public async Task<PropertyResponse> GetProperty([ActionParameter] PropertyIdentifier propertyIdentifier)
     {
-        var request = new SalsifyRequest($"properties/{propertyIdentifier.PropertyId}");
+        var request = new SalsifyRequest($"properties/{Uri.EscapeDataString(propertyIdentifier.PropertyId)}");
         var response = await Client.ExecuteWithErrorHandling<PropertyEntity>(request);
         return new(response);
     }
@@ -80,7 +80,7 @@ public class PropertyActions(InvocationContext invocationContext, IFileManagemen
     
     // https://developers.salsify.com/reference/update-property
     [Action("Update property", Description = "Update an existing property")]
-    public async Task UpdateProperty(
+    public Task UpdateProperty(
         [ActionParameter] PropertyIdentifier propertyIdentifier,
         [ActionParameter] UpdatePropertyRequest updateInput)
     {
@@ -89,8 +89,10 @@ public class PropertyActions(InvocationContext invocationContext, IFileManagemen
             { "salsify:name", updateInput.Name },
         };
         
-        var request = new SalsifyRequest($"properties/{propertyIdentifier.PropertyId}", Method.Put).WithJsonBody(body);
-        await Client.ExecuteWithErrorHandling(request);
+        var request = new SalsifyRequest($"properties/{Uri.EscapeDataString(propertyIdentifier.PropertyId)}", Method.Put)
+            .WithJsonBody(body);
+        
+        return Client.ExecuteWithErrorHandling(request);
     }
 
     [Action("Download picklist property values", Description = "Download picklist property values as HTML file")]
@@ -114,7 +116,7 @@ public class PropertyActions(InvocationContext invocationContext, IFileManagemen
             .ToList();
 
         var htmlDoc = PicklistHtmlConverter.GenerateHtml(picklistValues);
-        string fileName = $"{picklistIdentifier.PicklistId}_{locale}.html";
+        string fileName = $"{picklistIdentifier.PicklistId}_{locale}.html".ToSafeFileName();
         var coded = new HtmlCoder().Deserialize(htmlDoc.DocumentNode.OuterHtml, fileName);
         coded.Language = locale;
         coded.SystemReference.ContentId = picklistIdentifier.PicklistId;

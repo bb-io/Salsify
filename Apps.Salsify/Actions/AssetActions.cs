@@ -61,7 +61,7 @@ public class AssetActions(InvocationContext context, IFileManagementClient fileM
         var downloadedAsset = await _assetHelper.DownloadAsset(assetIdentifier.AssetId);
         
         await using var stream = new MemoryStream(downloadedAsset.Bytes);
-        var file = await fileManagementClient.UploadAsync(stream, downloadedAsset.ContentType, downloadedAsset.Filename);
+        var file = await fileManagementClient.UploadAsync(stream, downloadedAsset.ContentType, downloadedAsset.Filename.ToSafeFileName());
         
         return new(file);
     }

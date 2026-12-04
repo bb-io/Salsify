@@ -38,7 +38,7 @@ public class LookupTableActions(InvocationContext context, IFileManagementClient
         
         var htmlDoc = LookupTableHtmlConverter.GenerateHtml(workbook, sheetNameIdentifier.SheetName, downloadInput.ColumnLetters, firstRow);
         
-        string fileName = $"{downloadedAsset.AssetName}_{sheetNameIdentifier.SheetName}.html";
+        string fileName = $"{downloadedAsset.AssetName}_{sheetNameIdentifier.SheetName}.html".ToSafeFileName();
         var coded = new HtmlCoder().Deserialize(htmlDoc.DocumentNode.OuterHtml, fileName);
         coded.SystemReference.ContentId = tableIdentifier.AssetId;
         
