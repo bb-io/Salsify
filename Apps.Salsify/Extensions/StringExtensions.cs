@@ -4,6 +4,8 @@ namespace Apps.Salsify.Extensions;
 
 public static class StringExtensions
 {
+    private static readonly char[] UnsafeFileNameChars = ['/', '\\', ':', '*', '?', '"', '<', '>', '|', '#', '%', '\0'];
+    
     public static string RemoveFromEnd(this string source, params string[] toRemove)
     {
         if (string.IsNullOrWhiteSpace(source)) 
@@ -28,5 +30,10 @@ public static class StringExtensions
             return false;
 
         return Path.GetExtension(uri.AbsolutePath).Equals(".xlsx", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string ToSafeFileName(this string value)
+    {
+        return string.Join("_", value.Split(UnsafeFileNameChars, StringSplitOptions.RemoveEmptyEntries));
     }
 }

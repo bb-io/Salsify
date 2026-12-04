@@ -16,20 +16,22 @@ public class AssetHelper(InvocationContext context) : SalsifyInvocable(context)
 {
     public Task<AssetEntity> GetAsset(string assetId)
     {
-        var request = new SalsifyRequest($"digital_assets/{assetId}");
+        var request = new SalsifyRequest($"digital_assets/{Uri.EscapeDataString(assetId)}");
         return Client.ExecuteWithErrorHandling<AssetEntity>(request);
     }
 
     public Task RenameAsset(string assetId, string newName)
     {
         var updateNameBody = new Dictionary<string, string> { { "salsify:name", newName } };
-        var updateNameRequest = new SalsifyRequest($"digital_assets/{assetId}", Method.Put).WithJsonBody(updateNameBody);
+        var updateNameRequest = new SalsifyRequest($"digital_assets/{Uri.EscapeDataString(assetId)}", Method.Put)
+            .WithJsonBody(updateNameBody);
+        
         return Client.ExecuteWithErrorHandling(updateNameRequest);
     }
     
     public async Task<DownloadedAsset> DownloadAsset(string assetId)
     {
-        var request = new SalsifyRequest($"digital_assets/{assetId}");
+        var request = new SalsifyRequest($"digital_assets/{Uri.EscapeDataString(assetId)}");
         var asset = await Client.ExecuteWithErrorHandling<AssetEntity>(request);
 
         if (string.IsNullOrWhiteSpace(asset.Url))
@@ -40,8 +42,8 @@ public class AssetHelper(InvocationContext context) : SalsifyInvocable(context)
         if (downloadResponse.RawBytes is null or { Length: 0 })
             throw new PluginApplicationException($"Failed to download asset '{assetId}' - file has no content");
 
-        string assetFileName = asset.Filename!;
-        string assetName = (asset.Name ?? assetFileName).RemoveFromEnd(".xls", ".xlsx");
+        string assetFileName = asset.Filename ?? asset.Name ?? assetId;
+        string assetName = (asset.Name ?? assetFileName).RemoveFromEnd(".xls", ".xlsx").ToSafeFileName();
         string contentType = downloadResponse.ContentType ?? "application/octet-stream";
         
         return new(downloadResponse.RawBytes, assetFileName, assetName, contentType);
@@ -93,7 +95,7 @@ public class AssetHelper(InvocationContext context) : SalsifyInvocable(context)
         
         var uploadResponse = await UploadToMount(mount, fileBytes, fileName, contentType);
         
-        var replaceRequest = new SalsifyRequest($"digital_assets/{assetId}", Method.Put, ApiVersion.Unversioned)
+        var replaceRequest = new SalsifyRequest($"digital_assets/{Uri.EscapeDataString(assetId)}", Method.Put, ApiVersion.Unversioned)
             .WithJsonBody(new
             {
                 data = new

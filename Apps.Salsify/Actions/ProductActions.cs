@@ -70,7 +70,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         var current = await Client.GetCurrentOrgInfo();
         string? nameProperty = current.GetRolePropertyId(RolePropertyNames.ProductName);
         
-        var request = new SalsifyRequest($"products/{productIdentifier.ProductId}");
+        var request = new SalsifyRequest($"products/{Uri.EscapeDataString(productIdentifier.ProductId)}");
         var response = await Client.ExecuteWithErrorHandling<ProductEntity>(request);
         return new(response, nameProperty);
     }
@@ -85,10 +85,10 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         string productId = productIdentifier.ProductId;
         string propertyId = propertyIdentifier.PropertyId;
 
-        var productRequest = new SalsifyRequest($"products/{productId}");
+        var productRequest = new SalsifyRequest($"products/{Uri.EscapeDataString(productId)}");
         var product = await Client.ExecuteWithErrorHandling<ProductEntity>(productRequest);
 
-        var propertyRequest = new SalsifyRequest($"properties/{propertyId}");
+        var propertyRequest = new SalsifyRequest($"properties/{Uri.EscapeDataString(propertyId)}");
         var property = await Client.ExecuteWithErrorHandling<PropertyEntity>(propertyRequest);
 
         string? locale = null;
@@ -116,7 +116,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         var current = await Client.GetCurrentOrgInfo();
         string locale = current.ResolveLocale(identifier.Locale);
 
-        var getProductRequest = new SalsifyRequest($"products/{productIdentifier.ProductId}");
+        var getProductRequest = new SalsifyRequest($"products/{Uri.EscapeDataString(productIdentifier.ProductId)}");
         var product = await Client.ExecuteWithErrorHandling<ProductEntity>(getProductRequest);
         
         var propertyKeys = product.Values.Select(x => x.Key);
@@ -144,7 +144,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         
         string? nameProperty = current.GetRolePropertyId(RolePropertyNames.ProductName);
         string? productName = nameProperty is null ? null : product.GetValue(nameProperty);
-        string fileName = $"{product.Id}_{locale}.html";
+        string fileName = $"{product.Id}_{locale}.html".ToSafeFileName();
         
         var coded = new HtmlCoder().Deserialize(doc.DocumentNode.OuterHtml, fileName);
         coded.Language = locale;
@@ -188,7 +188,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         if (updateBody.Count == 0)
             throw new PluginMisconfigurationException($"Nothing to write for product '{productId}'");
 
-        var request = new SalsifyRequest($"products/{productId}", Method.Put).WithJsonBody(updateBody);
+        var request = new SalsifyRequest($"products/{Uri.EscapeDataString(productId)}", Method.Put).WithJsonBody(updateBody);
         await Client.ExecuteWithErrorHandling(request);
     }
 
@@ -222,7 +222,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
     [Action("Delete product", Description = "Delete an existing product, including all associated stored values")]
     public Task DeleteProduct([ActionParameter] ProductIdentifier productIdentifier)
     {
-        var request = new SalsifyRequest($"products/{productIdentifier.ProductId}", Method.Delete);
+        var request = new SalsifyRequest($"products/{Uri.EscapeDataString(productIdentifier.ProductId)}", Method.Delete);
         return Client.ExecuteWithErrorHandling(request);
     }
 
@@ -238,7 +238,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
         string productId = productIdentifier.ProductId;
         string? locale = identifier.Locale;
 
-        var propertyRequest = new SalsifyRequest($"properties/{propertyId}");
+        var propertyRequest = new SalsifyRequest($"properties/{Uri.EscapeDataString(propertyId)}");
         var property = await Client.ExecuteWithErrorHandling<PropertyEntity>(propertyRequest);
 
         if (property.Type == PropertyTypeConstants.ComputedPropertyType)
@@ -265,7 +265,7 @@ public class ProductActions(InvocationContext context, IFileManagementClient fil
                 : updateInput.PropertyValue
         };
 
-        var updateRequest = new SalsifyRequest($"products/{productId}", Method.Put).WithJsonBody(body);
+        var updateRequest = new SalsifyRequest($"products/{Uri.EscapeDataString(productId)}", Method.Put).WithJsonBody(body);
         await Client.ExecuteWithErrorHandling(updateRequest);
     }
 }
